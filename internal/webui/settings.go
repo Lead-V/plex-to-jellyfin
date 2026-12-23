@@ -20,6 +20,8 @@ type Settings struct {
 type MigrationSettings struct {
 	PlexURL        string
 	PlexToken      string
+	PlexUser       string
+	PlexUserPIN    string
 	PlexLibraries  []string
 	JellyfinURL    string
 	JellyfinUser   string

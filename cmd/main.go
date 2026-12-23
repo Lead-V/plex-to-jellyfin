@@ -88,6 +88,7 @@ func _main(ctx context.Context, buildInfo buildInfo, stdout io.Writer) (err erro
 	switch command {
 	case "": // web UI
 	case "migrate":
+	case "plex-users":
 	default:
 		return fmt.Errorf("unknown subcommand %q", command)
 	}
@@ -107,7 +108,11 @@ func _main(ctx context.Context, buildInfo buildInfo, stdout io.Writer) (err erro
 	logger.Patch(log.SetLevel(logLevel))
 
 	webUI := command == ""
-	err = settings.Validate(webUI)
+	if command == "plex-users" {
+		err = settings.ValidateForPlexUsers()
+	} else {
+		err = settings.Validate(webUI)
+	}
 	if err != nil {
 		return fmt.Errorf("validating settings: %w", err)
 	}
@@ -132,6 +137,23 @@ func _main(ctx context.Context, buildInfo buildInfo, stdout io.Writer) (err erro
 		BaseURL: settings.PlexURL,
 		Token:   settings.PlexToken,
 	})
+
+	if command == "plex-users" {
+		return runListPlexUsers(ctx, plexClient, stdout)
+	}
+
+	if *settings.PlexUser != "" {
+		logger.Infof("resolving Plex token for user %q...", *settings.PlexUser)
+		resolvedToken, resolveErr := plexClient.ResolveUserToken(ctx, *settings.PlexUser, *settings.PlexUserPIN)
+		if resolveErr != nil {
+			return fmt.Errorf("resolving Plex user token: %w", resolveErr)
+		}
+		plexClient = plex.New(plex.Settings{
+			Client:  client,
+			BaseURL: settings.PlexURL,
+			Token:   resolvedToken,
+		})
+	}
 
 	jellyfinClient := jellyfin.New(jellyfin.Settings{
 		Client:  client,
@@ -160,6 +182,29 @@ func detectSubcommand(arguments []string) (subcommand string) {
 	return firstArgument
 }
 
+func runListPlexUsers(ctx context.Context, plexClient *plex.Client, stdout io.Writer) error {
+	users, err := plexClient.ListUsers(ctx)
+	if err != nil {
+		return fmt.Errorf("listing Plex users: %w", err)
+	}
+
+	for _, user := range users {
+		label := user.Username
+		if label == "" {
+			label = user.Title
+		} else if user.Title != "" && !strings.EqualFold(user.Title, user.Username) {
+			label = fmt.Sprintf("%s (%s)", user.Username, user.Title)
+		}
+		pinNote := ""
+		if user.Protected {
+			pinNote = " [PIN]"
+		}
+		_, _ = fmt.Fprintf(stdout, "[%s] %s%s\n", user.Kind, label, pinNote)
+	}
+
+	return nil
+}
+
 func runWebUI(ctx context.Context, client *http.Client, logger migrate.Logger,
 	logLevel log.Level, settings config.Settings,
 ) error {
@@ -168,6 +213,8 @@ func runWebUI(ctx context.Context, client *http.Client, logger migrate.Logger,
 		InitialSettings: webui.MigrationSettings{
 			PlexURL:        settings.PlexURL,
 			PlexToken:      settings.PlexToken,
+			PlexUser:       *settings.PlexUser,
+			PlexUserPIN:    *settings.PlexUserPIN,
 			PlexLibraries:  settings.PlexLibraries,
 			JellyfinURL:    settings.JellyfinURL,
 			JellyfinUser:   settings.JellyfinUser,

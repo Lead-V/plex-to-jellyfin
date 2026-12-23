@@ -62,8 +62,9 @@ func (c *Client) FetchItems(ctx context.Context, userID string) (items []Item, e
 
 	for {
 		u := *c.baseURL
-		u.Path = path.Join(c.baseURL.Path, "/Users", userID, "Items")
+		u.Path = path.Join(c.baseURL.Path, "/Items")
 		q := u.Query()
+		q.Set("userId", userID)
 		q.Set("Recursive", "true")
 		q.Set("IncludeItemTypes", "Movie,Episode")
 		q.Set("Fields", "ProviderIds,Path")
@@ -112,7 +113,10 @@ func (c *Client) UpdateUserData(ctx context.Context, userID, itemID string,
 	played bool, positionTicks uint64,
 ) error {
 	u := *c.baseURL
-	u.Path = path.Join(c.baseURL.Path, "/Users", userID, "Items", itemID, "UserData")
+	u.Path = path.Join(c.baseURL.Path, "/UserItems", itemID, "UserData")
+	q := u.Query()
+	q.Set("userId", userID)
+	u.RawQuery = q.Encode()
 
 	payload := struct {
 		Played                bool   `json:"Played"`
@@ -147,7 +151,7 @@ func (c *Client) doJSON(ctx context.Context, method, address string, payload, re
 		return fmt.Errorf("creating request: %w", err)
 	}
 
-	request.Header.Set("X-Emby-Token", c.apiKey)
+	request.Header.Set("Authorization", `MediaBrowser Token="`+c.apiKey+`"`)
 	if payload != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}
@@ -158,9 +162,12 @@ func (c *Client) doJSON(ctx context.Context, method, address string, payload, re
 	}
 	defer response.Body.Close()
 
-	if response.StatusCode != http.StatusOK {
-		payload, _ := io.ReadAll(response.Body)
-		return fmt.Errorf("unexpected status code %d: %s", response.StatusCode, strings.TrimSpace(string(payload)))
+	switch response.StatusCode {
+	case http.StatusOK, http.StatusNoContent:
+	default:
+		body, _ := io.ReadAll(response.Body)
+		return fmt.Errorf("unexpected status code %d for %s %s: %s",
+			response.StatusCode, method, address, strings.TrimSpace(string(body)))
 	}
 
 	if responseTarget == nil {

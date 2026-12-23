@@ -1,6 +1,8 @@
 # Plex to Jellyfin
 
-CLI and web UI tool to migrate Plex watch states (watched, unwatched, partially watched) to Jellyfin for a target Plex and Jellyfin user. Not vibe coded.
+CLI and web UI tool to migrate Plex watch states (watched, unwatched, partially watched) to Jellyfin (12+) for a target Plex and Jellyfin user. Vibe Updated.
+
+This fork updates the Jellyfin client for Jellyfin 12+ API/auth changes, fixes an unmatched-item bug in the migrator, and adds built-in support for migrating Plex Home (managed) and shared server users directly from an admin token.
 
 ![Last release](https://img.shields.io/github/release/qdm12/plex-to-jellyfin?label=Last%20release)
 ![GitHub last release date](https://img.shields.io/github/release-date/qdm12/plex-to-jellyfin?label=Last%20release%20date)
@@ -43,7 +45,9 @@ You can run the program either as a standalone binary or as a Docker container:
         ```sh
         # Web UI - migration or Plex token retrieval
         ./plex-to-jellyfin
-        # CLI migration
+        # List Plex Home (managed) and shared users visible to an admin token
+        ./plex-to-jellyfin plex-users --plex-url=x --plex-token=x
+        # CLI migration (optional --plex-user / --plex-user-pin for managed or shared users)
         ./plex-to-jellyfin migrate --plex-url=x --plex-token=x --jellyfin-url=x --jellyfin-user=x --jellyfin-api-key=x
         ```
 
@@ -64,7 +68,9 @@ You can run the program either as a standalone binary or as a Docker container:
 | Flag | Environment variable | Default | Description |
 | --- | --- | --- | --- |
 | `--plex-url` | `PLEX_URL` | | Plex server base URL (example: `http://plex:32400`) |
-| `--plex-token` | `PLEX_TOKEN` | | Plex user API token |
+| `--plex-token` | `PLEX_TOKEN` | | Plex user API token (or admin token when using `--plex-user`) |
+| `--plex-user` | `PLEX_USER` | | Optional Plex Home (managed) or shared username/title to migrate using an admin `PLEX_TOKEN` |
+| `--plex-user-pin` | `PLEX_USER_PIN` | | Optional PIN for a PIN-protected Plex Home user |
 | `--plex-libraries` | `PLEX_LIBRARIES` | | Comma-separated Plex library names to include; empty means all movie/show libraries |
 | `--plex-send-token-to` | `PLEX_SEND_TOKEN_TO` | | Optional text to display on the web ui to send the user Plex token to |
 | `--jellyfin-url` | `JELLYFIN_URL` | | Jellyfin server base URL (example: `http://jellyfin:8096`) |

@@ -18,17 +18,20 @@ type Settings struct {
 }
 
 type Client struct {
-	client  *http.Client
-	baseURL *url.URL
-	token   string
+	client        *http.Client
+	baseURL       *url.URL
+	plexTVBaseURL string
+	token         string
 }
 
 func New(settings Settings) *Client {
 	baseURL, _ := url.Parse(strings.TrimRight(settings.BaseURL, "/"))
+	const defaultPlexTVBaseURL = "https://plex.tv"
 	return &Client{
-		client:  settings.Client,
-		baseURL: baseURL,
-		token:   settings.Token,
+		client:        settings.Client,
+		baseURL:       baseURL,
+		plexTVBaseURL: defaultPlexTVBaseURL,
+		token:         settings.Token,
 	}
 }
 

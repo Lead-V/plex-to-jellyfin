@@ -82,10 +82,15 @@ func (m Migrator) Run(ctx context.Context) error {
 			continue
 		}
 
+		m.logger.Debugf("updating Jellyfin item %q (ID %s): played=%t, playback position ticks=%d",
+			jellyfinItem.Name, jellyfinItem.ID, played, positionTicks)
 		err = m.jellyfinClient.UpdateUserData(ctx, jellyfinUserID, jellyfinItem.ID, played, positionTicks)
 		if err != nil {
+			m.logger.Errorf("Jellyfin update failed for Plex item %q mapped to Jellyfin item %q (ID %s): %v",
+				plexItem.Title, jellyfinItem.Name, jellyfinItem.ID, err)
 			return fmt.Errorf("updating %q (%s): %w", jellyfinItem.Name, jellyfinItem.ID, err)
 		}
+		m.logger.Debugf("updated Jellyfin item %q (ID %s)", jellyfinItem.Name, jellyfinItem.ID)
 	}
 
 	m.logger.Infof("migration complete, statistics:\n%s", stats)
@@ -141,10 +146,14 @@ func (m Migrator) matchPlexToJellyfin(plexItem plex.Item, matcher itemMatcher, s
 				for _, warning := range ambiguousWarnings {
 					m.logger.Warnf(warning)
 				}
+				m.logger.Warnf("skipping Plex item %q: no unique Jellyfin match; provider IDs=%v, filepath=%q",
+					plexItem.Title, plexItem.ProviderIDs, plexItem.Filepath)
 			} else {
 				stats.noJellyfinMatch++
+				m.logger.Warnf("skipping Plex item %q: no Jellyfin match; type=%q, provider IDs=%v, filepath=%q",
+					plexItem.Title, plexItem.Type, plexItem.ProviderIDs, plexItem.Filepath)
 			}
-			m.logger.Warnf("no Jellyfin match for Plex item %q", plexItem.Title)
+			return jellyfin.Item{}, false, 0, false
 		}
 		matches = []jellyfin.Item{match}
 	}

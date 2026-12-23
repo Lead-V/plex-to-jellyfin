@@ -145,6 +145,8 @@ func (u *UI) handleMigrateStart(responseWriter http.ResponseWriter, request *htt
 	settings := MigrationSettings{
 		PlexURL:        strings.TrimSpace(request.FormValue("plex_url")),
 		PlexToken:      strings.TrimSpace(request.FormValue("plex_token")),
+		PlexUser:       strings.TrimSpace(request.FormValue("plex_user")),
+		PlexUserPIN:    strings.TrimSpace(request.FormValue("plex_user_pin")),
 		JellyfinURL:    strings.TrimSpace(request.FormValue("jellyfin_url")),
 		JellyfinAPIKey: strings.TrimSpace(request.FormValue("jellyfin_api_key")),
 		JellyfinUser:   strings.TrimSpace(request.FormValue("jellyfin_user")),
@@ -199,6 +201,22 @@ func (u *UI) runMigrationJob(ctx context.Context, done chan<- struct{}, job *job
 		BaseURL: settings.PlexURL,
 		Token:   settings.PlexToken,
 	})
+
+	if settings.PlexUser != "" {
+		logger.Infof("resolving Plex token for user %q...", settings.PlexUser)
+		resolvedToken, resolveErr := plexClient.ResolveUserToken(ctx, settings.PlexUser, settings.PlexUserPIN)
+		if resolveErr != nil {
+			err := fmt.Errorf("resolving Plex user token: %w", resolveErr)
+			job.markDone(err)
+			u.logger.Errorf("web migration %d failed: %v", job.id, err)
+			return
+		}
+		plexClient = plex.New(plex.Settings{
+			Client:  u.httpClient,
+			BaseURL: settings.PlexURL,
+			Token:   resolvedToken,
+		})
+	}
 
 	jellyfinClient := jellyfin.New(jellyfin.Settings{
 		Client:  u.httpClient,

@@ -19,6 +19,8 @@ type Settings struct {
 	UIListenAddress *string
 	PlexURL         string
 	PlexToken       string
+	PlexUser        *string
+	PlexUserPIN     *string
 	PlexLibraries   []string
 	PlexSendTokenTo *string
 	JellyfinURL     string
@@ -34,6 +36,8 @@ func (s *Settings) OverrideWith(other Settings) {
 	s.UIListenAddress = gosettings.OverrideWithPointer(s.UIListenAddress, other.UIListenAddress)
 	s.PlexURL = gosettings.OverrideWithComparable(s.PlexURL, other.PlexURL)
 	s.PlexToken = gosettings.OverrideWithComparable(s.PlexToken, other.PlexToken)
+	s.PlexUser = gosettings.OverrideWithPointer(s.PlexUser, other.PlexUser)
+	s.PlexUserPIN = gosettings.OverrideWithPointer(s.PlexUserPIN, other.PlexUserPIN)
 	s.PlexLibraries = gosettings.OverrideWithSlice(s.PlexLibraries, other.PlexLibraries)
 	s.PlexSendTokenTo = gosettings.OverrideWithComparable(s.PlexSendTokenTo, other.PlexSendTokenTo)
 	s.JellyfinURL = gosettings.OverrideWithComparable(s.JellyfinURL, other.JellyfinURL)
@@ -47,6 +51,8 @@ func (s *Settings) OverrideWith(other Settings) {
 func (s *Settings) SetDefaults() {
 	s.LogLevel = gosettings.DefaultComparable(s.LogLevel, "info")
 	s.UIListenAddress = gosettings.DefaultPointer(s.UIListenAddress, ":8080")
+	s.PlexUser = gosettings.DefaultPointer(s.PlexUser, "")
+	s.PlexUserPIN = gosettings.DefaultPointer(s.PlexUserPIN, "")
 	s.PlexLibraries = gosettings.DefaultSlice(s.PlexLibraries, []string{})
 	s.PlexSendTokenTo = gosettings.DefaultPointer(s.PlexSendTokenTo, "")
 	s.DryRun = gosettings.DefaultPointer(s.DryRun, false)
@@ -89,6 +95,28 @@ func (s *Settings) Validate(webUI bool) (err error) {
 	return nil
 }
 
+// ValidateForPlexUsers validates settings required for listing Plex users.
+func (s Settings) ValidateForPlexUsers() error {
+	_, err := log.ParseLevel(s.LogLevel)
+	if err != nil {
+		return fmt.Errorf("log level is not valid: %w", err)
+	}
+
+	switch {
+	case s.PlexURL == "":
+		return errors.New("plex URL is not set")
+	case s.PlexToken == "":
+		return errors.New("plex token is not set")
+	}
+
+	err = validateURL(s.PlexURL)
+	if err != nil {
+		return fmt.Errorf("plex URL is not valid: %w", err)
+	}
+
+	return nil
+}
+
 func (s Settings) validateForCLI() error {
 	switch {
 	case s.PlexURL == "":
@@ -118,6 +146,8 @@ func (s *Settings) Read(r *reader.Reader) (err error) {
 	s.UIListenAddress = r.Get("WEBUI_LISTENING_ADDRESS")
 	s.PlexURL = r.String("PLEX_URL", reader.ForceLowercase(false))
 	s.PlexToken = r.String("PLEX_TOKEN", reader.ForceLowercase(false))
+	s.PlexUser = r.Get("PLEX_USER", reader.ForceLowercase(false))
+	s.PlexUserPIN = r.Get("PLEX_USER_PIN", reader.ForceLowercase(false))
 	s.PlexLibraries = r.CSV("PLEX_LIBRARIES", reader.ForceLowercase(false))
 	s.PlexSendTokenTo = r.Get("PLEX_SEND_TOKEN_TO", reader.ForceLowercase(false))
 	s.JellyfinURL = r.String("JELLYFIN_URL", reader.ForceLowercase(false))
@@ -140,6 +170,8 @@ func (s *Settings) toLinesNode() *gotree.Node {
 	node.Appendf("Web UI listening address (if in web ui mode): %s", *s.UIListenAddress)
 	node.Appendf("Plex URL: %s", s.PlexURL)
 	node.Appendf("Plex token: %s", gosettings.ObfuscateKey(s.PlexToken))
+	node.Appendf("Plex user: %s", *s.PlexUser)
+	node.Appendf("Plex user PIN: %s", gosettings.ObfuscateKey(*s.PlexUserPIN))
 	node.Appendf("Plex Libraries: %s", strings.Join(s.PlexLibraries, ","))
 	node.Appendf("Jellyfin URL: %s", s.JellyfinURL)
 	node.Appendf("Jellyfin user: %s", s.JellyfinUser)

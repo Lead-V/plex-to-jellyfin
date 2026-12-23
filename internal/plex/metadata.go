@@ -36,13 +36,18 @@ func parseMetadata(metadata xmlVideo) (item Item, ok bool) {
 		providerIDs[key] = value
 	}
 
+	var filepath string
+	if len(metadata.Media) > 0 {
+		filepath = metadata.Media[0].Part.File
+	}
+
 	return Item{
 		Type:          metadata.Type,
 		Title:         metadata.Title,
 		ProviderIDs:   providerIDs,
 		State:         state,
 		PositionTicks: positionTicks,
-		Filepath:      metadata.Media[0].Part.File,
+		Filepath:      filepath,
 	}, true
 }
 

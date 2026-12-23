@@ -9,6 +9,8 @@ type migrateSettingsData struct {
 	ErrorMessage   string
 	PlexURL        string
 	PlexToken      string
+	PlexUser       string
+	PlexUserPIN    string
 	PlexLibraries  string
 	JellyfinURL    string
 	JellyfinAPIKey string
@@ -26,6 +28,8 @@ func migrateSettingsDataFromSettings(settings MigrationSettings) migrateSettings
 	return migrateSettingsData{
 		PlexURL:        settings.PlexURL,
 		PlexToken:      settings.PlexToken,
+		PlexUser:       settings.PlexUser,
+		PlexUserPIN:    settings.PlexUserPIN,
 		PlexLibraries:  strings.Join(settings.PlexLibraries, ","),
 		JellyfinURL:    settings.JellyfinURL,
 		JellyfinAPIKey: settings.JellyfinAPIKey,
@@ -254,6 +258,14 @@ var migrateSettingsTemplate = template.Must(template.New("migrate-settings").Par
     <div class="row">
       <label for="plex-token">Plex token</label>
       <input id="plex-token" name="plex_token" value="{{.PlexToken}}" required>
+    </div>
+    <div class="row">
+      <label for="plex-user">Plex user (optional, managed or shared - requires admin token)</label>
+      <input id="plex-user" name="plex_user" value="{{.PlexUser}}" placeholder="Leave empty to use token owner">
+    </div>
+    <div class="row">
+      <label for="plex-user-pin">Plex user PIN (optional, for PIN-protected Home users)</label>
+      <input id="plex-user-pin" name="plex_user_pin" type="password" value="{{.PlexUserPIN}}" inputmode="numeric">
     </div>
     <div class="row">
       <label for="plex-libraries">Plex libraries (comma-separated)</label>
