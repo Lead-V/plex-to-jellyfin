@@ -4,23 +4,16 @@ CLI and web UI tool to migrate Plex watch states (watched, unwatched, partially 
 
 This fork updates the Jellyfin client for Jellyfin 12+ API/auth changes, fixes an unmatched-item bug in the migrator, and adds built-in support for migrating Plex Home (managed) and shared server users directly from an admin token.
 
-![Last release](https://img.shields.io/github/release/qdm12/plex-to-jellyfin?label=Last%20release)
-![GitHub last release date](https://img.shields.io/github/release-date/qdm12/plex-to-jellyfin?label=Last%20release%20date)
-![Commits since release](https://img.shields.io/github/commits-since/qdm12/plex-to-jellyfin/latest?sort=semver)
-
-[![GitHub last commit](https://img.shields.io/github/last-commit/qdm12/plex-to-jellyfin.svg)](https://github.com/qdm12/plex-to-jellyfin/commits/main)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/y/qdm12/plex-to-jellyfin.svg)](https://github.com/qdm12/plex-to-jellyfin/graphs/contributors)
-[![GitHub closed PRs](https://img.shields.io/github/issues-pr-closed/qdm12/plex-to-jellyfin.svg)](https://github.com/qdm12/plex-to-jellyfin/pulls?q=is%3Apr+is%3Aclosed)
-[![GitHub issues](https://img.shields.io/github/issues/qdm12/plex-to-jellyfin.svg)](https://github.com/qdm12/plex-to-jellyfin/issues)
-[![GitHub closed issues](https://img.shields.io/github/issues-closed/qdm12/plex-to-jellyfin.svg)](https://github.com/qdm12/plex-to-jellyfin/issues?q=is%3Aissue+is%3Aclosed)
-
-![Visitors count](https://visitor-badge.laobi.icu/badge?page_id=plex-to-jellyfin.readme)
-[![Build status](https://github.com/qdm12/plex-to-jellyfin/actions/workflows/ci.yml/badge.svg)](https://github.com/qdm12/plex-to-jellyfin/actions/workflows/ci.yml)
+![Last release](https://img.shields.io/github/release/Lead-V/plex-to-jellyfin?label=Last%20release)
+![GitHub last release date](https://img.shields.io/github/release-date/Lead-V/plex-to-jellyfin?label=Last%20release%20date)
+[![GitHub last commit](https://img.shields.io/github/last-commit/Lead-V/plex-to-jellyfin.svg)](https://github.com/Lead-V/plex-to-jellyfin/commits/main)
+[![Build status](https://github.com/Lead-V/plex-to-jellyfin/actions/workflows/ci.yml/badge.svg)](https://github.com/Lead-V/plex-to-jellyfin/actions/workflows/ci.yml)
 
 ## Features
 
 - CLI operation allows to migrate from Plex to Jellyfin
 - Web UI operation allows to migrate from Plex to Jellyfin AND for users to fetch their Plex token using their username and password, optionally OTP, and send it to the admin (aka *you*) running the migration
+- Built-in support for listing and migrating Plex Home (managed) and shared server users directly from an admin token (`plex-users`, `--plex-user`, `--plex-user-pin`)
 - Migration migrates:
   - watch states from Plex to Jellyfin: watched, unwatched and partially watched (playback position)
 - Media are matched using this order:
@@ -28,18 +21,15 @@ This fork updates the Jellyfin client for Jellyfin 12+ API/auth changes, fixes a
     1. File path match - *useful when running Plex and Jellyfin using the same media directories*
     1. Title approximate match ([code](./internal/migrate/migrator.go#L288)) - *less reliable but it is a nice backup solution*
 - Supports dry-run mode for safe verification before writing
-- Pre-built standalone binary programs built for Linux, OSX and Windows
-- Docker images available on on the [GitHub Container Registry](https://github.com/users/qdm12/packages/container/package/plex-to-jellyfin)
-- Docker images are multi-arch: `linux/amd64`, `linux/386`, `linux/arm64`, `linux/arm/v6`, `linux/arm/v7`.
+- Pre-built standalone binaries built for Linux, macOS and Windows
 
 ## Usage
 
-You can run the program either as a standalone binary or as a Docker container:
+You can run the program as a standalone binary or build the included `Dockerfile`:
 
 - Standalone binary
-    1. Download the binary matching your platform from [the releases page](https://github.com/qdm12/plex-to-jellyfin/releases).
-  You can also install the binary from source using [Go](https://golang.org/dl/) with `go install github.com/qdm12/plex-to-jellyfin/cmd`
-    1. On Linux and OSX, make the binary executable with `chmod +x plex-to-jellyfin`
+    1. Download the binary matching your platform from [the releases page](https://github.com/Lead-V/plex-to-jellyfin/releases).
+    1. On Linux and macOS, make the binary executable with `chmod +x plex-to-jellyfin`
     1. Run the binary:
 
         ```sh
@@ -51,17 +41,15 @@ You can run the program either as a standalone binary or as a Docker container:
         ./plex-to-jellyfin migrate --plex-url=x --plex-token=x --jellyfin-url=x --jellyfin-user=x --jellyfin-api-key=x
         ```
 
-- Docker container
+- Docker container (build from source)
 
     ```sh
+    docker build -t plex-to-jellyfin .
     # Web UI - migration or Plex token retrieval
-    docker run --rm -p 8080:8080/tcp ghcr.io/qdm12/plex-to-jellyfin
+    docker run --rm -p 8080:8080/tcp plex-to-jellyfin
     # CLI migration
-    docker run --rm -e PLEX_URL=x -e PLEX_TOKEN=x -e JELLYFIN_URL=x -e JELLYFIN_USER=x -e JELLYFIN_API_KEY=x ghcr.io/qdm12/plex-to-jellyfin migrate
+    docker run --rm -e PLEX_URL=x -e PLEX_TOKEN=x -e JELLYFIN_URL=x -e JELLYFIN_USER=x -e JELLYFIN_API_KEY=x plex-to-jellyfin migrate
     ```
-
-  There also Docker tags matching each Github release, for example `:0.1.0` for release `v0.1.0`.
-  The latest image tag matches the tip of the main branch.
 
 ### Options
 
